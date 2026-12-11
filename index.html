@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#f5f0fa" />
+  <title>Тёплое место</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #f5f0fa;
+      --card: rgba(255,255,255,.82);
+      --ink: #342b40;
+      --muted: #82788e;
+      --purple: #927bb3;
+      --purple-dark: #765d9c;
+      --soft: #eee7f5;
+      --line: rgba(105,85,130,.12);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--ink);
+      background: radial-gradient(circle at 90% 0%, #e8def3 0, transparent 34%),
+                  linear-gradient(160deg, #f8f5fb, var(--bg));
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
+      padding: 22px 16px 100px;
+    }
+    .app { max-width: 520px; margin: 0 auto; }
+    .top { display:flex; justify-content:space-between; align-items:center; margin: 8px 2px 22px; }
+    .eyebrow { color:var(--muted); font-size:11px; letter-spacing:1.4px; text-transform:uppercase; }
+    h1 { margin:5px 0 0; font-size:29px; letter-spacing:-.8px; font-weight:750; }
+    .heart { width:43px; height:43px; border-radius:15px; display:grid; place-items:center; background:#fff9; color:var(--purple-dark); font-size:23px; box-shadow:0 6px 22px #59427412; }
+    .intro { color:var(--muted); font-size:14px; margin:0 2px 20px; }
+    .card { background:var(--card); border:1px solid #fff; border-radius:25px; padding:19px; margin-bottom:15px; box-shadow:0 12px 35px rgba(67,48,88,.055); backdrop-filter: blur(16px); }
+    .card h2 { font-size:18px; margin:0 0 5px; letter-spacing:-.3px; }
+    .sub { font-size:13px; color:var(--muted); margin:0 0 16px; line-height:1.45; }
+    .emotions { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+    .emotion { border:1px solid var(--line); background:#faf8fc; border-radius:17px; padding:12px 5px 11px; color:var(--ink); min-height:78px; cursor:pointer; font:inherit; transition:.16s ease; }
+    .emotion .emoji { display:block; font-size:25px; margin-bottom:5px; }
+    .emotion .name { font-size:12px; font-weight:600; }
+    .emotion.selected { background:#eee6f6; border-color:#a58dc4; box-shadow:inset 0 0 0 1px #a58dc4; transform:translateY(-1px); }
+    textarea { width:100%; min-height:112px; resize:vertical; border:1px solid var(--line); outline:none; border-radius:16px; background:#fbf9fd; padding:14px; color:var(--ink); font:inherit; font-size:14px; line-height:1.5; }
+    textarea:focus { border-color:#a58dc4; }
+    .primary { width:100%; border:0; border-radius:17px; padding:15px 18px; background:linear-gradient(135deg,#a18abe,#8066a6); color:white; font-size:15px; font-weight:700; box-shadow:0 8px 20px #8066a633; cursor:pointer; }
+    .secondary { width:100%; border:1px solid var(--line); border-radius:17px; padding:14px 18px; background:#fff9; color:var(--purple-dark); font-size:14px; font-weight:650; cursor:pointer; margin-top:10px; }
+    .section-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+    .section-head h2 { margin:0; }
+    .arrow { color:var(--purple-dark); font-size:13px; }
+    .shared { display:flex; align-items:center; gap:12px; }
+    .shared-icon { flex:0 0 43px; width:43px; height:43px; display:grid; place-items:center; border-radius:15px; background:var(--soft); font-size:21px; }
+    .shared p { margin:4px 0 0; color:var(--muted); font-size:12px; line-height:1.4; }
+    .nav { position:fixed; bottom:0; left:0; right:0; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(250,247,252,.9); border-top:1px solid var(--line); backdrop-filter:blur(20px); display:flex; justify-content:center; z-index:5; }
+    .nav-inner { width:100%; max-width:520px; display:grid; grid-template-columns:repeat(3,1fr); }
+    .nav button { border:0; background:transparent; color:#91879d; font:inherit; font-size:11px; padding:4px; cursor:pointer; }
+    .nav button span { display:block; font-size:20px; margin-bottom:3px; }
+    .nav button.active { color:var(--purple-dark); font-weight:700; }
+    .notice { display:none; margin-top:12px; padding:12px; border-radius:14px; background:#f0eaf6; color:#594a6e; font-size:13px; line-height:1.4; }
+    @media (prefers-color-scheme: dark) {
+      body { background:linear-gradient(160deg,#201a29,#2a2235); color:#f5effa; }
+      .card { background:rgba(54,44,67,.9); border-color:#554765; }
+      .intro,.sub { color:#b9aec6; }
+      .emotion, textarea { background:#3a3047; color:#f5effa; border-color:#5b4b6d; }
+      .emotion.selected { background:#554267; border-color:#b69bd5; }
+      .nav { background:rgba(38,30,48,.94); border-color:#51435f; }
+      .notice { background:#493b59; color:#f1e8fa; }
+      .secondary { background:#3a3047; color:#d5c2ee; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="eyebrow" id="today">ТВОЁ ПРОСТРАНСТВО</div>
+        <h1>Тёплое место <span aria-hidden="true">☁️</span></h1>
+      </div>
+      <div class="heart" aria-hidden="true">♡</div>
+    </header>
+    <p class="intro">Здесь можно быть собой. Не нужно подбирать правильные слова.</p>
+
+    <section class="card">
+      <h2>Как ты сегодня?</h2>
+      <p class="sub">Выбери то, что сейчас ближе всего. Можно отметить несколько эмоций.</p>
+      <div class="emotions" id="emotions">
+        <button class="emotion" data-name="Радость"><span class="emoji">😊</span><span class="name">Радость</span></button>
+        <button class="emotion" data-name="Грусть"><span class="emoji">😔</span><span class="name">Грусть</span></button>
+        <button class="emotion" data-name="Спокойствие"><span class="emoji">😌</span><span class="name">Спокойствие</span></button>
+        <button class="emotion" data-name="Тревога"><span class="emoji">🥺</span><span class="name">Тревога</span></button>
+        <button class="emotion" data-name="Усталость"><span class="emoji">😴</span><span class="name">Усталость</span></button>
+        <button class="emotion" data-name="Любовь"><span class="emoji">💗</span><span class="name">Любовь</span></button>
+        <button class="emotion" data-name="Разочарование"><span class="emoji">😞</span><span class="name">Разочарование</span></button>
+        <button class="emotion" data-name="Предвкушение"><span class="emoji">✨</span><span class="name">Предвкушение</span></button>
+        <button class="emotion" data-name="Облегчение"><span class="emoji">🌿</span><span class="name">Облегчение</span></button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Хочешь что-нибудь записать?</h2>
+      <p class="sub">Любая мысль имеет право здесь остаться.</p>
+      <textarea id="entry" placeholder="Что произошло сегодня? Что ты чувствуешь?"></textarea>
+      <div class="notice" id="notice">Это пока демонстрационный экран: сохранение в дневник подключим на следующем этапе.</div>
+      <button class="primary" id="save">Сохранить запись</button>
+    </section>
+
+    <section class="card">
+      <div class="shared">
+        <div class="shared-icon">♡</div>
+        <div>
+          <div style="font-weight:700;font-size:15px">Ваше общее пространство</div>
+          <p>Личные записи и то, чем вы решите поделиться друг с другом.</p>
+        </div>
+      </div>
+      <button class="secondary" id="diary">Открыть дневник</button>
+    </section>
+  </main>
+
+  <nav class="nav">
+    <div class="nav-inner">
+      <button class="active"><span>⌂</span>Главная</button>
+      <button id="navDiary"><span>♡</span>Дневник</button>
+      <button id="navProfile"><span>◌</span>Профиль</button>
+    </div>
+  </nav>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+    const now = new Date();
+    document.getElementById('today').textContent = now.toLocaleDateString('ru-RU', { weekday:'long', day:'numeric', month:'long' }).toUpperCase();
+    const selected = new Set();
+    document.querySelectorAll('.emotion').forEach(button => {
+      button.addEventListener('click', () => {
+        const name = button.dataset.name;
+        if (selected.has(name)) { selected.delete(name); button.classList.remove('selected'); }
+        else { selected.add(name); button.classList.add('selected'); }
+      });
+    });
+    const notice = document.getElementById('notice');
+    function showNotice(message) {
+      notice.textContent = message;
+      notice.style.display = 'block';
+      if (tg?.showAlert) tg.showAlert(message);
+    }
+    document.getElementById('save').addEventListener('click', () => {
+      const text = document.getElementById('entry').value.trim();
+      if (!text && selected.size === 0) {
+        showNotice('Сначала выбери эмоцию или напиши пару слов о своём состоянии.');
+        return;
+      }
+      showNotice('Экран готов! На следующем этапе подключим сохранение эмоций и записей в твою базу данных.');
+    });
+    document.getElementById('diary').addEventListener('click', () => showNotice('Раздел дневника подключим следующим этапом.'));
+    document.getElementById('navDiary').addEventListener('click', () => showNotice('Раздел дневника подключим следующим этапом.'));
+    document.getElementById('navProfile').addEventListener('click', () => showNotice('Профиль подключим следующим этапом.'));
+  </script>
+</body>
+</html>
